@@ -142,6 +142,8 @@ const setViewTransitionName = async (element, promise, handOffSelector) => {
 window.addEventListener('pageswap', (e) => {
     if (!e.viewTransition) return;
 
+    e.viewTransition.ready.catch(() => {});
+
     const { gallerySelector, gallerySelectorLeave } = viewTransitionConfig;
     const entryUrl = e.activation?.entry?.url;
     const destination = entryUrl ? new URL(entryUrl).href.split('#')[0] : '';
@@ -160,7 +162,11 @@ window.addEventListener('pagereveal', (e) => {
     const previousPage = JSON.parse(sessionStorage.getItem(viewTransitionPageStorage) || 'null');
     sessionStorage.removeItem(viewTransitionPageStorage);
 
-    if (!e.viewTransition || !previousPage) return;
+    if (!e.viewTransition) return;
+
+    e.viewTransition.ready.catch(() => {});
+
+    if (!previousPage) return;
     if (previousPage.destination && previousPage.destination !== location.href.split('#')[0]) return;
 
     const { gallerySelector, gallerySelectorLeave } = viewTransitionConfig;
