@@ -1,0 +1,267 @@
+<?php
+/**
+ * Server-rendered placeholder of the payment step, swapped by js/checkout/model/step-placeholder
+ *
+ * @var \Magento\Framework\View\Element\Template $block
+ * @var \Magento\Framework\Escaper $escaper
+ * @var \Magento\Framework\View\Helper\SecureHtmlRenderer $secureRenderer
+ * @var \MageSuite\ThemeHelpers\ViewModel\Checkout\Placeholder $viewModel
+ */
+$viewModel = $block->getData('view_model');
+
+if (!$viewModel->hasItems() || !$viewModel->isPaymentStepReachable()) {
+    return;
+}
+
+$step = \MageSuite\ThemeHelpers\ViewModel\Checkout\Placeholder::STEP_PAYMENT;
+$scriptAttributes = ['type' => 'text/javascript', 'data-defer-ignore' => 'true'];
+$radioSkeleton = 'cs-skeleton cs-skeleton--radio';
+$checkboxSkeleton = 'cs-skeleton cs-skeleton--checkbox';
+$buttonSkeleton = 'cs-skeleton cs-skeleton--button';
+$maskedButtonSkeleton = 'cs-skeleton cs-skeleton--button cs-skeleton--mask';
+$linkSkeleton = 'cs-skeleton cs-skeleton--link';
+$textSkeleton = 'cs-skeleton cs-skeleton--text';
+$inputSkeleton = 'input-text cs-skeleton cs-skeleton--mask';
+$guestEmailTooltip = $viewModel->getGuestEmailTooltip();
+$agreements = $viewModel->getAgreements();
+$addressLines = $viewModel->getShippingAddressLines();
+$billingAddressLines = $viewModel->getBillingAddressLines();
+$isInitialStep = $viewModel->isInitialStep($step) ? 'true' : 'false';
+$jsConfig = json_encode([
+    'MageSuite_ThemeHelpers/js/checkout/model/step-placeholder' => [
+        'step' => $step,
+        'selectors' => [
+            '#payment .payment-method, #payment .no-quotes-block:not([style*="display: none"])',
+            '.opc-block-summary .table-totals',
+            '.cs-checkout__place-order',
+        ],
+    ],
+]);
+$stateScript = <<<script
+(function () {
+    var checkout = document.getElementById('checkout');
+    var hash = window.location.hash.replace('#', '');
+    if ((hash === 'payment' || (hash === '' && {$isInitialStep})) && checkout) {
+        checkout.classList.add('cs-checkout--prerendered', 'cs-checkout--prerendered-payment');
+        document.body.classList.add('cs-checkout--prerendered');
+    }
+})();
+script;
+?>
+<?= /* @noEscape */ $secureRenderer->renderTag('script', $scriptAttributes, $stateScript, false) ?>
+<div
+    id="checkout-payment-placeholder"
+    class="checkout-container cs-checkout-placeholder cs-checkout-placeholder--payment<?= $viewModel->isLoginStepEnabled() ? ' cs-login-or-guest' : '' ?>"
+    data-checkout-placeholder="<?= $escaper->escapeHtmlAttr($step) ?>"
+    data-mage-init="<?= $escaper->escapeHtmlAttr($jsConfig) ?>"
+    inert
+    aria-busy="true"
+    aria-hidden="true"
+    hidden
+>
+    <nav class="cs-checkout__progress-bar">
+        <ul class="cs-progress-bar">
+            <?php foreach ($viewModel->getSteps($step) as $progressStep): ?>
+                <li class="cs-progress-bar__item <?= $escaper->escapeHtmlAttr($progressStep['state']) ?>">
+                    <span class="cs-progress-bar__indicator-wrapper">
+                        <span class="cs-progress-bar__indicator"></span>
+                    </span>
+                    <span class="cs-progress-bar__item-text"><?= $escaper->escapeHtml($progressStep['title']) ?></span>
+                </li>
+            <?php endforeach; ?>
+        </ul>
+    </nav>
+    <div class="cs-messages cs-checkout__messages"></div>
+    <div class="opc-wrapper">
+        <ol class="opc">
+            <li class="checkout-payment-method">
+                <div class="step-content">
+                    <?php if ($viewModel->showGuestEmailOnPaymentStep()): ?>
+                        <div class="form form-login">
+                            <div class="fieldset">
+                                <div class="field required">
+                                    <label class="label"><span><?= $escaper->escapeHtml(__('Email Address')) ?></span></label>
+                                    <div class="control _with-tooltip">
+                                        <input type="text" class="<?= $escaper->escapeHtmlAttr($inputSkeleton) ?>" disabled tabindex="-1" aria-hidden="true">
+                                        <?php if ($guestEmailTooltip !== ''): ?>
+                                            <div class="field-tooltip toggle">
+                                                <div class="field-tooltip-content"><?= $escaper->escapeHtml($guestEmailTooltip) ?></div>
+                                            </div>
+                                        <?php endif; ?>
+                                    </div>
+                                </div>
+                            </div>
+                        </div>
+                    <?php endif; ?>
+                    <div class="form payments">
+                        <div class="fieldset">
+                            <div class="opc-payment cs-checkout__payments">
+                                <div class="items payment-methods">
+                                    <div class="payment-group">
+                                        <div class="step-title"><?= $escaper->escapeHtml(__('Payment Method')) ?></div>
+                                        <?php foreach ($viewModel->getPaymentMethods() as $method): ?>
+                                            <div class="payment-method<?= $method['active'] ? ' _active' : '' ?>">
+                                                <div class="payment-method-title field choice">
+                                                    <span class="<?= $escaper->escapeHtmlAttr($radioSkeleton) ?>"></span>
+                                                    <label class="label">
+                                                        <span><?= $escaper->escapeHtml($method['title']) ?></span>
+                                                    </label>
+                                                </div>
+                                                <?php if ($method['active']): ?>
+                                                    <div class="payment-method-content">
+                                                        <div class="payment-method-billing-address">
+                                                            <div class="checkout-billing-address">
+                                                                <?php if (!$viewModel->isVirtualQuote()): ?>
+                                                                    <div class="billing-address-same-as-shipping-block field choice">
+                                                                        <span class="<?= $escaper->escapeHtmlAttr($checkboxSkeleton) ?>"></span>
+                                                                        <label><span><?= $escaper->escapeHtml(__('My billing and shipping address are the same')) ?></span></label>
+                                                                    </div>
+                                                                <?php endif; ?>
+                                                                <?php if ($billingAddressLines): ?>
+                                                                    <div class="billing-address-details">
+                                                                        <?php foreach ($billingAddressLines as $line): ?>
+                                                                            <?= $escaper->escapeHtml($line) ?><br>
+                                                                        <?php endforeach; ?>
+                                                                        <?php if ($viewModel->hasSeparateBillingAddress()): ?>
+                                                                            <span class="action action-edit-address cs-skeleton cs-skeleton--mask"><span><?= $escaper->escapeHtml(__('Edit')) ?></span></span>
+                                                                        <?php endif; ?>
+                                                                    </div>
+                                                                <?php endif; ?>
+                                                            </div>
+                                                        </div>
+                                                    </div>
+                                                <?php endif; ?>
+                                            </div>
+                                        <?php endforeach; ?>
+                                    </div>
+                                </div>
+                            </div>
+                            <div class="cs-checkout__after-payments">
+                                <div class="cs-checkout__discounts">
+                                    <div class="step-title"><?= $escaper->escapeHtml(__('Discounts')) ?></div>
+                                    <div class="payment-option _collapsible opc-payment-additional discount-code">
+                                        <div class="payment-option-title field choice">
+                                            <span class="action action-toggle"><span><?= $escaper->escapeHtml(__('Apply Discount Code')) ?></span></span>
+                                        </div>
+                                    </div>
+                                </div>
+                            </div>
+                        </div>
+                    </div>
+                </div>
+            </li>
+        </ol>
+    </div>
+    <div class="opc-estimated-wrapper">
+        <div class="minicart-wrapper">
+            <span class="action showcart <?= $escaper->escapeHtmlAttr($maskedButtonSkeleton) ?>"></span>
+        </div>
+    </div>
+    <div class="cs-checkout__sidebar">
+        <div class="cs-checkout-placeholder__sidebar-inner">
+            <div class="opc-block-shipping-information">
+                <?php if (!$viewModel->isVirtualQuote()): ?>
+                    <div class="shipping-information">
+                        <div class="ship-to">
+                            <div class="shipping-information-title">
+                                <span><?= $escaper->escapeHtml(__('Ship To:')) ?></span>
+                                <span class="<?= $escaper->escapeHtmlAttr($linkSkeleton) ?>"></span>
+                            </div>
+                            <div class="shipping-information-content">
+                                <?php foreach ($addressLines as $line): ?>
+                                    <?= $escaper->escapeHtml($line) ?><br>
+                                <?php endforeach; ?>
+                            </div>
+                        </div>
+                        <div class="ship-via">
+                            <div class="shipping-information-title">
+                                <span><?= $escaper->escapeHtml(__('Shipping Method:')) ?></span>
+                                <span class="<?= $escaper->escapeHtmlAttr($linkSkeleton) ?>"></span>
+                            </div>
+                            <div class="shipping-information-content">
+                                <span class="value"><?= $escaper->escapeHtml($viewModel->getShippingMethodTitle()) ?></span>
+                            </div>
+                        </div>
+                    </div>
+                <?php endif; ?>
+            </div>
+            <div class="opc-block-summary">
+                <span class="title"><?= $escaper->escapeHtml(__('Order Summary')) ?></span>
+                <table class="data table table-totals">
+                    <caption class="table-caption"><?= $escaper->escapeHtml(__('Order Summary')) ?></caption>
+                    <tbody>
+                        <?php foreach ($viewModel->getTotals() as $total): ?>
+                            <tr class="<?= $escaper->escapeHtmlAttr($total['class']) ?>">
+                                <?php if ($total['code'] === 'grand'): ?>
+                                    <th class="mark"><strong><?= $escaper->escapeHtml($total['label']) ?></strong></th>
+                                    <td class="amount"><strong><span class="price"><?= $escaper->escapeHtml($total['value']) ?></span></strong></td>
+                                <?php elseif ($total['code'] === 'shipping'): ?>
+                                    <th class="mark">
+                                        <span class="label"><?= $escaper->escapeHtml($total['label']) ?></span>
+                                        <span class="value"><?= $escaper->escapeHtml($total['note']) ?></span>
+                                    </th>
+                                    <td class="amount"><span class="price"><?= $escaper->escapeHtml($total['value']) ?></span></td>
+                                <?php elseif ($total['code'] === 'discount'): ?>
+                                    <th class="mark">
+                                        <span class="title"><?= $escaper->escapeHtml($total['label']) ?></span>
+                                        <span class="discount coupon"><?= $escaper->escapeHtml($total['note']) ?></span>
+                                    </th>
+                                    <td class="amount"><span class="price"><?= $escaper->escapeHtml($total['value']) ?></span></td>
+                                <?php else: ?>
+                                    <th class="mark"><?= $escaper->escapeHtml($total['label']) ?></th>
+                                    <td class="amount"><span class="price"><?= $escaper->escapeHtml($total['value']) ?></span></td>
+                                <?php endif; ?>
+                            </tr>
+                        <?php endforeach; ?>
+                    </tbody>
+                </table>
+                <?php if ($agreements): ?>
+                    <div>
+                        <div class="cs-checkout__agreements checkout-agreements-block">
+                            <div>
+                                <div class="checkout-agreements fieldset">
+                                    <?php foreach ($agreements as $agreement): ?>
+                                        <?php if ($agreement['required']): ?>
+                                            <div class="checkout-agreement field choice required">
+                                                <span class="<?= $escaper->escapeHtmlAttr($checkboxSkeleton) ?>"></span>
+                                                <label class="label"><span><span><?= /* @noEscape */ $agreement['text'] ?></span></span></label>
+                                            </div>
+                                        <?php else: ?>
+                                            <div class="checkout-agreement">
+                                                <span><span><?= /* @noEscape */ $agreement['text'] ?></span></span>
+                                            </div>
+                                        <?php endif; ?>
+                                    <?php endforeach; ?>
+                                </div>
+                            </div>
+                        </div>
+                    </div>
+                <?php endif; ?>
+                <div class="cs-checkout__place-order cs-checkout__place-order--visible">
+                    <span class="<?= $escaper->escapeHtmlAttr($buttonSkeleton) ?>"></span>
+                </div>
+            </div>
+            <?= /* @noEscape */ $block->fetchView($block->getTemplateFile('MageSuite_ThemeHelpers::checkout/placeholder/items-in-cart.phtml')) ?>
+        </div>
+    </div>
+</div>
+<?php
+$fallbackTimeout = \MageSuite\ThemeHelpers\ViewModel\Checkout\Placeholder::FALLBACK_TIMEOUT;
+$showScript = <<<script
+(function () {
+    var placeholder = document.getElementById('checkout-payment-placeholder');
+    var checkout = document.getElementById('checkout');
+    if (!checkout || !checkout.classList.contains('cs-checkout--prerendered-payment')) {
+        placeholder.remove();
+        return;
+    }
+    placeholder.hidden = false;
+    setTimeout(function () {
+        placeholder.remove();
+        checkout.classList.remove('cs-checkout--prerendered');
+        document.body.classList.remove('cs-checkout--prerendered');
+    }, {$fallbackTimeout});
+})();
+script;
+?>
+<?= /* @noEscape */ $secureRenderer->renderTag('script', $scriptAttributes, $showScript, false) ?>

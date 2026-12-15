@@ -7,5 +7,27 @@
                 <argument name="is_animation_disabled" xsi:type="boolean">true</argument>
             </arguments>
         </referenceBlock>
+        <referenceContainer name="content">
+            <!-- Server-rendered step placeholders, swapped by js/checkout/model/step-placeholder once the real step renders -->
+            <block class="MageSuite\ThemeHelpers\Block\Checkout\Placeholder" name="checkout.placeholder.login-or-guest" after="checkout.root" ifconfig="checkout/options/prerender_step_placeholders" template="MageSuite_ThemeHelpers::checkout/placeholder/login-or-guest.phtml">
+                <arguments>
+                    <argument name="view_model" xsi:type="object">MageSuite\ThemeHelpers\ViewModel\Checkout\Placeholder</argument>
+                    <argument name="login_view_model" xsi:type="object">MageSuite\ThemeHelpers\ViewModel\Checkout\Placeholder\LoginOrGuest</argument>
+                </arguments>
+            </block>
+            <block class="MageSuite\ThemeHelpers\Block\Checkout\Placeholder" name="checkout.placeholder.shipping" after="checkout.placeholder.login-or-guest" ifconfig="checkout/options/prerender_step_placeholders" template="MageSuite_ThemeHelpers::checkout/placeholder/shipping.phtml">
+                <arguments>
+                    <argument name="view_model" xsi:type="object">MageSuite\ThemeHelpers\ViewModel\Checkout\Placeholder</argument>
+                    <argument name="shipping_view_model" xsi:type="object">MageSuite\ThemeHelpers\ViewModel\Checkout\Placeholder\Shipping</argument>
+                    <argument name="cart_items_view_model" xsi:type="object">MageSuite\ThemeHelpers\ViewModel\Checkout\Placeholder\CartItems</argument>
+                </arguments>
+            </block>
+            <block class="MageSuite\ThemeHelpers\Block\Checkout\Placeholder" name="checkout.placeholder.payment" after="checkout.placeholder.shipping" ifconfig="checkout/options/prerender_step_placeholders" template="MageSuite_ThemeHelpers::checkout/placeholder/payment.phtml">
+                <arguments>
+                    <argument name="view_model" xsi:type="object">MageSuite\ThemeHelpers\ViewModel\Checkout\Placeholder</argument>
+                    <argument name="cart_items_view_model" xsi:type="object">MageSuite\ThemeHelpers\ViewModel\Checkout\Placeholder\CartItems</argument>
+                </arguments>
+            </block>
+        </referenceContainer>
     </body>
 </page>

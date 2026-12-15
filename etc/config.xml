@@ -1,6 +1,11 @@
 <?xml version="1.0"?>
 <config xmlns:xsi="http://www.w3.org/2001/XMLSchema-instance" xsi:noNamespaceSchemaLocation="urn:magento:module:Magento_Store:etc/config.xsd">
     <default>
+        <checkout>
+            <options>
+                <prerender_step_placeholders>0</prerender_step_placeholders>
+            </options>
+        </checkout>
         <accessibility>
             <accessibility_settings>
                 <skip_links_enabled>0</skip_links_enabled>

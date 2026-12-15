@@ -10,14 +10,15 @@
 - Depends on (`etc/module.xml` sequence: `Magento_Checkout`, `Magento_Store`, `Magento_Theme`, `Magento_Variable`):
   - `MageSuite_CategoryIcon` (composer `require`, not in sequence): icon URL in the category headline block
   - `Magento_Catalog`, `Magento_Cms`, `Magento_ConfigurableProduct`, `Magento_Email`: used by blocks, view models and plugins, not in sequence
-  - `theme-creativeshop`: defines the JS validation rules, skip-links, tooltip, page-scroll and qty-increment styling/behaviour that the templates here only render
-- Admin config: tab `magesuite`, sections `accessibility`, `view_transition`
+  - `Magento_Customer`, `Magento_Quote`, `Magento_Tax`, `Magento_CheckoutAgreements`, `Magento_Directory`, `Magento_Shipping`: used by the checkout step placeholders, not in sequence
+  - `theme-creativeshop`: defines the JS validation rules, skip-links, tooltip, page-scroll and qty-increment styling/behaviour that the templates here only render, plus the opt-in placeholder styles (`src/components/checkout/placeholder.scss`, `src/components/skeleton/`)
+- Admin config: tab `magesuite`, sections `accessibility`, `view_transition`; Sales > Checkout > Checkout Options (`prerender_step_placeholders`)
 - ACL: `MageSuite_ThemeHelpers::accessibility`, `MageSuite_ThemeHelpers::view_transition`
 - Config reader: `Helper/Configuration/ViewTransition.php`, `Helper/Configuration.php` (design head title only)
 
 ## Summary
 
-Blocks, templates, helpers and small plugins that the MageSuite base theme (theme-creativeshop) relies on: icon rendering (inline or lazy-loaded SVG), category/search/brand page headline, cacheable CMS block, tooltip, qty-increment, page-scroll and skip-links templates, frontend JS utilities (`mgsWaitForElement`, `mgsGetJqueryWidgetInstance`), an admin `validate-json` rule, stricter checkout address validation, checkout page title in `checkoutConfig`, a `locale` email template variable, view.xml config caching and an admin-configurable View Transitions API integration.
+Blocks, templates, helpers and small plugins that the MageSuite base theme (theme-creativeshop) relies on: icon rendering (inline or lazy-loaded SVG), category/search/brand page headline, cacheable CMS block, tooltip, qty-increment, page-scroll and skip-links templates, frontend JS utilities (`mgsWaitForElement`, `mgsGetJqueryWidgetInstance`), an admin `validate-json` rule, stricter checkout address validation, checkout page title in `checkoutConfig`, a `locale` email template variable, view.xml config caching, an admin-configurable View Transitions API integration and optional server-rendered checkout step placeholders that improve LCP/CLS.
 
 ## Features
 
@@ -134,6 +135,23 @@ Blocks, templates, helpers and small plugins that the MageSuite base theme (them
 
 - Entry: `Helper/PageLayout.php` (current page layout; used by theme-creativeshop templates and `magesuite-content-constructor-frontend`), `Helper/ImageType.php` (MIME type by file extension; used by product tile, content constructor, notification modal), `ViewModel/Review/Details.php` (review link of a simple product points to its configurable parent; used by theme-creativeshop `review_customer_view`)
 
+### 13. Checkout step placeholders (MGS-5825)
+
+- Why: checkout showed a white page with a spinner until Knockout booted; server-rendered steps put the LCP element in the HTML and keep CLS at 0
+- Entry: `view/frontend/layout/checkout_index_index.xml`, three `Block/Checkout/Placeholder.php` blocks after `checkout.root` (`login-or-guest.phtml`, `shipping.phtml`, `payment.phtml`; `items-in-cart.phtml` included via `fetchView`), all `ifconfig="checkout/options/prerender_step_placeholders"`
+- Config: `checkout/options/prerender_step_placeholders`, default `0`
+- Logic:
+  - `Plugin/Magento/Checkout/Block/Onepage/CaptureProcessedJsLayout.php` (frontend, `afterGetJsLayout`, sortOrder 10) stores the already processed jsLayout in the shared `Model/Checkout/ProcessedJsLayout.php`; view models read component paths from it (paths skip the `children` segments; a component under a disabled ancestor counts as disabled) instead of re-running layout processors
+  - view models (`ViewModel/Checkout/Placeholder.php`, `Placeholder/LoginOrGuest.php`, `Shipping.php`, `CartItems.php`, `Model/Checkout/AddressLines.php`) mirror Magento/theme-creativeshop checkout rules: step list and initial step, totals rows per tax display config, free payment only for zero total, region requiredness per country, business-only fields (`company`, `vat_id`) hidden unless `customer_type` = `business`, items limited by `checkout/options/max_items_display_count`
+  - inline scripts decide by URL hash and initial step which placeholder is shown, add `cs-checkout--prerendered[-<step>]` classes, and remove everything after `FALLBACK_TIMEOUT` (20 s)
+  - `view/frontend/web/js/checkout/model/step-placeholder.js` (via `data-mage-init`) polls every 150 ms until the step's selectors exist and no loader is visible, then removes the placeholder; all placeholders are removed on any checkout error message
+- Gotchas:
+  - the placeholders must render after `checkout.root` (its `getJsLayout()` fills `ProcessedJsLayout`); rendered earlier they see an empty layout and decide "login step disabled" etc.
+  - markup and CSS classes copy theme-creativeshop's step markup and the JS selectors; changing step templates in the theme requires updating the placeholder templates and selectors
+  - `Block/Checkout/Placeholder.php` swallows any `\Throwable` and logs it, so a broken placeholder silently renders nothing
+  - inline scripts carry `data-defer-ignore` so JS deferring does not move them
+  - Jira says the fallback is 10 s; the code uses 20 s
+
 ## Dead code
 
 No caller found in `vendor/creativestyle` or `app/code` (PHP, XML, PHTML, JS/TS checked); other projects may still use them:
@@ -152,6 +170,7 @@ No caller found in `vendor/creativestyle` or `app/code` (PHP, XML, PHTML, JS/TS 
 ## Tests
 
 - Integration: `Test/Integration/Block/IconTest/IconTest.php` (asset content, URL, missing asset), `Test/Integration/Helper/AssetTest.php` (deprecated helper), `Test/Integration/ViewModel/ImageTest.php` (namespace says `Helper`)
+- Integration: `Test/Integration/ViewModel/Checkout/` (placeholder view models: steps, totals, addresses, payment methods, fields, login step)
 - `Test/Unit/Helper/ImageTypeTest.php`: uses the Magento test object manager and namespace `MageSuite\ContentConstructorAdmin\...`, so it is not a pure unit test
 - Run: `vendor/bin/phing tests:integration -Dfolder=vendor/creativestyle/magesuite-theme-helpers/Test/Integration/`
-- Not covered: checkout plugins, view transitions, view.xml cache, email locale, headline, cacheable block
+- Not covered: the placeholder templates and swap JS, checkout plugins, view transitions, view.xml cache, email locale, headline, cacheable block
