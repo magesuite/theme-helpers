@@ -1,0 +1,188 @@
+<?php
+/**
+ * Server-rendered placeholder of the login-or-guest step, swapped by js/checkout/model/step-placeholder
+ *
+ * @var \Magento\Framework\View\Element\Template $block
+ * @var \Magento\Framework\Escaper $escaper
+ * @var \Magento\Framework\View\Helper\SecureHtmlRenderer $secureRenderer
+ * @var \MageSuite\ThemeHelpers\ViewModel\Checkout\Placeholder $viewModel
+ * @var \MageSuite\ThemeHelpers\ViewModel\Checkout\Placeholder\LoginOrGuest $loginViewModel
+ */
+$viewModel = $block->getData('view_model');
+$loginViewModel = $block->getData('login_view_model');
+
+if (!$viewModel->hasItems() || !$loginViewModel->shouldRender()) {
+    return;
+}
+
+$step = \MageSuite\ThemeHelpers\ViewModel\Checkout\Placeholder::STEP_LOGIN;
+$scriptAttributes = ['type' => 'text/javascript', 'data-defer-ignore' => 'true'];
+$registerTextBlock = $block->getLayout()->getBlock('login-page-create-account');
+$registerText = $registerTextBlock ? $registerTextBlock->toHtml() : '';
+$buttonSkeleton = 'cs-skeleton cs-skeleton--button';
+$checkboxSkeleton = 'cs-skeleton cs-skeleton--checkbox';
+$linkSkeleton = 'cs-skeleton cs-skeleton--link';
+$textSkeleton = 'cs-skeleton cs-skeleton--text';
+$inputSkeleton = 'input-text cs-skeleton cs-skeleton--mask';
+$renderedSelectors = ['.block-new-customer', '.block-customer-login'];
+
+if ($loginViewModel->showRegisterSection()) {
+    $renderedSelectors[] = '.block-register';
+}
+
+if ($loginViewModel->showEmailFieldForGuest()) {
+    $renderedSelectors[] = '.block-new-customer .field';
+}
+
+$jsConfig = json_encode([
+    'MageSuite_ThemeHelpers/js/checkout/model/step-placeholder' => [
+        'step' => $step,
+        'scope' => '#login-or-guest',
+        'selectors' => $renderedSelectors,
+    ],
+]);
+?>
+<div
+    id="login-or-guest-placeholder"
+    class="checkout-container cs-checkout-placeholder cs-login-or-guest cs-login-or-guest--active cs-login-or-guest-placeholder"
+    data-checkout-placeholder="<?= $escaper->escapeHtmlAttr($step) ?>"
+    data-mage-init="<?= $escaper->escapeHtmlAttr($jsConfig) ?>"
+    inert
+    aria-busy="true"
+    aria-hidden="true"
+    hidden
+>
+    <nav class="cs-checkout__progress-bar">
+        <ul class="cs-progress-bar">
+            <?php foreach ($viewModel->getSteps($step) as $progressStep): ?>
+                <li class="cs-progress-bar__item <?= $escaper->escapeHtmlAttr($progressStep['state']) ?>">
+                    <span class="cs-progress-bar__indicator-wrapper">
+                        <span class="cs-progress-bar__indicator"></span>
+                    </span>
+                    <span class="cs-progress-bar__item-text"><?= $escaper->escapeHtml($progressStep['title']) ?></span>
+                </li>
+            <?php endforeach; ?>
+        </ul>
+    </nav>
+    <div class="opc-wrapper">
+        <ol class="opc">
+            <li class="cs-login-or-guest__step cs-login-or-guest--<?= (int)$loginViewModel->getColumnCount() ?>columns">
+                <div class="cs-login-or-guest__step-title step-title"><?= $escaper->escapeHtml(__('Login')) ?></div>
+                <div class="cs-login-or-guest__step-content step-content">
+                    <div class="login-container">
+                        <?php if ($loginViewModel->showRegisterSection()): ?>
+                            <div class="block block-register">
+                                <div class="block-title">
+                                    <strong><?= $escaper->escapeHtml(__('Register')) ?></strong>
+                                </div>
+                                <div class="block-content">
+                                    <p>
+                                        <strong><?= $escaper->escapeHtml(__('Register customer account')) ?></strong>
+                                    </p>
+                                    <?php if ($registerText): ?>
+                                        <p class="block-register-text"><?= /* @noEscape */ $registerText ?></p>
+                                    <?php else: ?>
+                                        <p class="block-register-text"><?= $escaper->escapeHtml(__('Creating an account has many benefits: check out faster, keep more than one address, track orders and more...')) ?></p>
+                                    <?php endif; ?>
+                                    <div class="actions-toolbar">
+                                        <div class="primary">
+                                            <span class="<?= $escaper->escapeHtmlAttr($buttonSkeleton) ?>"></span>
+                                        </div>
+                                    </div>
+                                </div>
+                            </div>
+                        <?php endif; ?>
+                        <div class="block block-new-customer">
+                            <div class="block-title">
+                                <strong><?= $escaper->escapeHtml(__('I am a new customer')) ?></strong>
+                            </div>
+                            <div class="block-content">
+                                <p>
+                                    <strong><?= $escaper->escapeHtml(__('I want to checkout as a guest')) ?></strong>
+                                </p>
+                                <p><?= $escaper->escapeHtml(__('Your order information will not be saved and your account will not be created. You can create an account after checkout.')) ?></p>
+                                <?php if ($loginViewModel->showEmailFieldForGuest()): ?>
+                                    <div class="field">
+                                        <label class="label"><span class="<?= $escaper->escapeHtmlAttr($textSkeleton) ?>"></span></label>
+                                        <div class="control">
+                                            <input type="text" class="<?= $escaper->escapeHtmlAttr($inputSkeleton) ?>" disabled tabindex="-1" aria-hidden="true">
+                                        </div>
+                                    </div>
+                                <?php endif; ?>
+                                <div class="actions-toolbar">
+                                    <div class="primary">
+                                        <span class="<?= $escaper->escapeHtmlAttr($buttonSkeleton) ?>"></span>
+                                    </div>
+                                </div>
+                            </div>
+                        </div>
+                        <div class="block block-customer-login">
+                            <div class="block-title">
+                                <strong><?= $escaper->escapeHtml(__('I already have an account')) ?></strong>
+                            </div>
+                            <div class="block-content">
+                                <p>
+                                    <strong><?= $escaper->escapeHtml(__('Login as customer')) ?></strong>
+                                </p>
+                                <p><?= $escaper->escapeHtml(__('Login with your account.')) ?></p>
+                                <div class="fieldset">
+                                    <div class="field">
+                                        <label class="label"><span class="<?= $escaper->escapeHtmlAttr($textSkeleton) ?>"></span></label>
+                                        <div class="control">
+                                            <input type="text" class="<?= $escaper->escapeHtmlAttr($inputSkeleton) ?>" disabled tabindex="-1" aria-hidden="true">
+                                        </div>
+                                    </div>
+                                    <div class="field">
+                                        <label class="label"><span class="<?= $escaper->escapeHtmlAttr($textSkeleton) ?>"></span></label>
+                                        <div class="control">
+                                            <input type="text" class="<?= $escaper->escapeHtmlAttr($inputSkeleton) ?>" disabled tabindex="-1" aria-hidden="true">
+                                        </div>
+                                    </div>
+                                    <div class="field choice">
+                                        <span class="<?= $escaper->escapeHtmlAttr($checkboxSkeleton) ?>"></span>
+                                        <span class="<?= $escaper->escapeHtmlAttr($textSkeleton) ?>"></span>
+                                    </div>
+                                </div>
+                                <div class="actions-toolbar">
+                                    <div class="primary">
+                                        <span class="<?= $escaper->escapeHtmlAttr($buttonSkeleton) ?>"></span>
+                                    </div>
+                                    <div class="secondary">
+                                        <span class="<?= $escaper->escapeHtmlAttr($linkSkeleton) ?>"></span>
+                                    </div>
+                                </div>
+                            </div>
+                        </div>
+                    </div>
+                </div>
+            </li>
+        </ol>
+    </div>
+</div>
+<?php
+$fallbackTimeout = \MageSuite\ThemeHelpers\ViewModel\Checkout\Placeholder::FALLBACK_TIMEOUT;
+$inlineScript = <<<script
+(function () {
+    var placeholder = document.getElementById('login-or-guest-placeholder');
+    var hash = window.location.hash.replace('#', '');
+    if (hash && hash !== 'login-or-guest') {
+        placeholder.remove();
+        return;
+    }
+    var checkout = document.getElementById('checkout');
+    if (!checkout) {
+        placeholder.remove();
+        return;
+    }
+    placeholder.hidden = false;
+    checkout.classList.add('cs-checkout--prerendered', 'cs-checkout--prerendered-login-or-guest');
+    document.body.classList.add('cs-checkout--prerendered');
+    setTimeout(function () {
+        placeholder.remove();
+        checkout.classList.remove('cs-checkout--prerendered');
+        document.body.classList.remove('cs-checkout--prerendered');
+    }, {$fallbackTimeout});
+})();
+script;
+?>
+<?= /* @noEscape */ $secureRenderer->renderTag('script', $scriptAttributes, $inlineScript, false) ?>

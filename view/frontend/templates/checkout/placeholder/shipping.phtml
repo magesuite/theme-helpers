@@ -1,0 +1,227 @@
+<?php
+/**
+ * Server-rendered placeholder of the shipping step, swapped by js/checkout/model/step-placeholder
+ *
+ * @var \Magento\Framework\View\Element\Template $block
+ * @var \Magento\Framework\Escaper $escaper
+ * @var \Magento\Framework\View\Helper\SecureHtmlRenderer $secureRenderer
+ * @var \MageSuite\ThemeHelpers\ViewModel\Checkout\Placeholder $viewModel
+ * @var \MageSuite\ThemeHelpers\ViewModel\Checkout\Placeholder\Shipping $shippingViewModel
+ */
+$viewModel = $block->getData('view_model');
+$shippingViewModel = $block->getData('shipping_view_model');
+
+if (!$viewModel->hasItems() || $viewModel->isVirtualQuote()) {
+    return;
+}
+
+$step = \MageSuite\ThemeHelpers\ViewModel\Checkout\Placeholder::STEP_SHIPPING;
+$scriptAttributes = ['type' => 'text/javascript', 'data-defer-ignore' => 'true'];
+$radioSkeleton = 'cs-skeleton cs-skeleton--radio';
+$buttonSkeleton = 'cs-skeleton cs-skeleton--button';
+$maskedButtonSkeleton = 'cs-skeleton cs-skeleton--button cs-skeleton--mask';
+$textSkeleton = 'cs-skeleton cs-skeleton--text';
+$inputSkeleton = 'input-text cs-skeleton cs-skeleton--mask';
+$showEmailTabs = !$shippingViewModel->isCustomerLoggedIn() && !$shippingViewModel->hasEmailOnFirstStep();
+$showAddressList = $shippingViewModel->showAddressList();
+$skeletonRows = $shippingViewModel->getExpectedShippingMethodsCount();
+$isInitialStep = $viewModel->isInitialStep($step) ? 'true' : 'false';
+$jsConfig = json_encode([
+    'MageSuite_ThemeHelpers/js/checkout/model/step-placeholder' => [
+        'step' => $step,
+        'selectors' => [
+            '#shipping .form-shipping-address, #shipping .shipping-address-items',
+            '#opc-shipping_method .table-checkout-shipping-method tbody tr, #opc-shipping_method .no-quotes-block',
+            '.cs-checkout__sidebar-bottom',
+        ],
+    ],
+]);
+$stateScript = <<<script
+(function () {
+    var checkout = document.getElementById('checkout');
+    var hash = window.location.hash.replace('#', '');
+    if ((hash === 'shipping' || (hash === '' && {$isInitialStep})) && checkout) {
+        checkout.classList.add('cs-checkout--prerendered', 'cs-checkout--prerendered-shipping');
+        document.body.classList.add('cs-checkout--prerendered');
+    }
+})();
+script;
+?>
+<?= /* @noEscape */ $secureRenderer->renderTag('script', $scriptAttributes, $stateScript, false) ?>
+<div
+    id="checkout-shipping-placeholder"
+    class="checkout-container cs-checkout-placeholder cs-checkout-placeholder--shipping<?= $viewModel->isLoginStepEnabled() ? ' cs-login-or-guest' : '' ?>"
+    data-checkout-placeholder="<?= $escaper->escapeHtmlAttr($step) ?>"
+    data-mage-init="<?= $escaper->escapeHtmlAttr($jsConfig) ?>"
+    inert
+    aria-busy="true"
+    aria-hidden="true"
+    hidden
+>
+    <nav class="cs-checkout__progress-bar">
+        <ul class="cs-progress-bar">
+            <?php foreach ($viewModel->getSteps($step) as $progressStep): ?>
+                <li class="cs-progress-bar__item <?= $escaper->escapeHtmlAttr($progressStep['state']) ?>">
+                    <span class="cs-progress-bar__indicator-wrapper">
+                        <span class="cs-progress-bar__indicator"></span>
+                    </span>
+                    <span class="cs-progress-bar__item-text"><?= $escaper->escapeHtml($progressStep['title']) ?></span>
+                </li>
+            <?php endforeach; ?>
+        </ul>
+    </nav>
+    <div class="cs-messages cs-checkout__messages"></div>
+    <div class="opc-wrapper">
+        <ol class="opc">
+            <li class="checkout-shipping-address">
+                <div>
+                    <?php if ($showEmailTabs): ?>
+                        <div class="cs-checkout__step-tabs">
+                            <div class="cs-tabs">
+                                <div class="cs-tabs__triggers">
+                                    <div class="cs-tabs__title cs-tabs__title--active">
+                                        <span class="cs-tabs__title-link"><?= $escaper->escapeHtml(__('New user')) ?></span>
+                                    </div>
+                                    <div class="cs-tabs__title">
+                                        <span class="cs-tabs__title-link"><?= $escaper->escapeHtml(__('I have an account')) ?></span>
+                                    </div>
+                                </div>
+                                <div class="cs-tabs__content">
+                                    <div class="form form-login">
+                                        <div class="fieldset">
+                                            <div class="field required">
+                                                <label class="label"><span><?= $escaper->escapeHtml(__('Email Address')) ?></span></label>
+                                                <div class="control _with-tooltip">
+                                                    <input type="text" class="<?= $escaper->escapeHtmlAttr($inputSkeleton) ?>" disabled tabindex="-1" aria-hidden="true">
+                                                    <?php foreach ($shippingViewModel->getEmailNotices() as $notice): ?>
+                                                        <div class="<?= $escaper->escapeHtmlAttr($notice['class']) ?>"><span><?= $escaper->escapeHtml($notice['text']) ?></span></div>
+                                                    <?php endforeach; ?>
+                                                </div>
+                                            </div>
+                                        </div>
+                                    </div>
+                                </div>
+                            </div>
+                        </div>
+                    <?php endif; ?>
+                    <div class="cs-checkout__shipping-method-wrapper">
+                        <h2 class="step-title"><?= $escaper->escapeHtml(__('Shipping Address')) ?></h2>
+                        <?php if ($showAddressList): ?>
+                            <div class="field addresses">
+                                <div class="control">
+                                    <div class="shipping-address-items">
+                                        <?php foreach ($shippingViewModel->getCustomerAddresses() as $address): ?>
+                                            <div class="shipping-address-item not-selected-item">
+                                                <div class="shipping-address-item__address-details">
+                                                    <?php foreach ($address['lines'] as $line): ?>
+                                                        <?= $escaper->escapeHtml($line) ?><br>
+                                                    <?php endforeach; ?>
+                                                </div>
+                                                <div class="shipping-address-item__address-action">
+                                                    <?php if (!$address['selected']): ?>
+                                                        <span class="action action-select-shipping-item cs-skeleton cs-skeleton--mask"><span><?= $escaper->escapeHtml(__('Ship Here')) ?></span></span>
+                                                    <?php endif; ?>
+                                                </div>
+                                            </div>
+                                        <?php endforeach; ?>
+                                    </div>
+                                </div>
+                            </div>
+                            <span class="action action-show-popup cs-skeleton cs-skeleton--mask"><span><?= $escaper->escapeHtml(__('New Address')) ?></span></span>
+                        <?php else: ?>
+                            <div class="form form-shipping-address">
+                                <div class="fieldset address">
+                                    <?php foreach ($shippingViewModel->getFields() as $field): ?>
+                                        <?php if ($field['lines']): ?>
+                                            <fieldset class="field street admin__control-fields<?= $field['required'] ? ' required' : '' ?>">
+                                                <legend class="label"><span><?= $escaper->escapeHtml($field['label']) ?></span></legend>
+                                                <div class="control">
+                                                    <?php foreach ($field['lines'] as $index => $lineLabel): ?>
+                                                        <div class="field<?= $field['required'] && $index === 0 ? ' _required' : ' additional' ?>" name="<?= $escaper->escapeHtmlAttr(sprintf('%s.%d', $field['name'], $index)) ?>">
+                                                            <label class="label"><span><?= $escaper->escapeHtml($lineLabel) ?></span></label>
+                                                            <div class="control">
+                                                                <input type="text" class="<?= $escaper->escapeHtmlAttr($inputSkeleton) ?>" disabled tabindex="-1" aria-hidden="true">
+                                                            </div>
+                                                        </div>
+                                                    <?php endforeach; ?>
+                                                </div>
+                                            </fieldset>
+                                        <?php else: ?>
+                                            <div class="field<?= $field['required'] ? ' _required' : '' ?>" name="<?= $escaper->escapeHtmlAttr($field['name']) ?>">
+                                                <label class="label"><span><?= $escaper->escapeHtml($field['label']) ?></span></label>
+                                                <div class="control">
+                                                    <input type="text" class="<?= $escaper->escapeHtmlAttr($inputSkeleton) ?>" disabled tabindex="-1" aria-hidden="true">
+                                                    <?php if ($field['notice']): ?>
+                                                        <div class="field-note"><span><?= $escaper->escapeHtml($field['notice']) ?></span></div>
+                                                    <?php endif; ?>
+                                                </div>
+                                            </div>
+                                        <?php endif; ?>
+                                    <?php endforeach; ?>
+                                </div>
+                            </div>
+                        <?php endif; ?>
+                    </div>
+                </div>
+            </li>
+            <li class="checkout-shipping-method">
+                <div class="checkout-shipping-method cs-checkout__shipping-method">
+                    <h2 class="step-title"><?= $escaper->escapeHtml(__('Shipping Methods')) ?></h2>
+                    <div class="step-content">
+                        <div class="form methods-shipping">
+                            <table class="table-checkout-shipping-method">
+                                <tbody>
+                                    <?php for ($i = 0; $i < $skeletonRows; $i++): ?>
+                                        <tr class="row">
+                                            <td class="col col-method"><span class="<?= $escaper->escapeHtmlAttr($radioSkeleton) ?>"></span></td>
+                                            <td class="col col-price"><span class="<?= $escaper->escapeHtmlAttr($textSkeleton) ?>"></span></td>
+                                            <td class="col col-method"><span class="<?= $escaper->escapeHtmlAttr($textSkeleton) ?>"></span></td>
+                                            <td class="col col-carrier"><span class="<?= $escaper->escapeHtmlAttr($textSkeleton) ?>"></span></td>
+                                        </tr>
+                                    <?php endfor; ?>
+                                </tbody>
+                            </table>
+                        </div>
+                    </div>
+                </div>
+            </li>
+        </ol>
+    </div>
+    <div class="opc-estimated-wrapper">
+        <div class="minicart-wrapper">
+            <span class="action showcart <?= $escaper->escapeHtmlAttr($maskedButtonSkeleton) ?>"></span>
+        </div>
+    </div>
+    <div class="cs-checkout__sidebar">
+        <div class="cs-checkout-placeholder__sidebar-inner">
+            <div class="opc-block-shipping-information"></div>
+            <div class="opc-block-summary">
+                <span class="title"><?= $escaper->escapeHtml(__('Order Summary')) ?></span>
+            </div>
+            <?= /* @noEscape */ $block->fetchView($block->getTemplateFile('MageSuite_ThemeHelpers::checkout/placeholder/items-in-cart.phtml')) ?>
+        </div>
+        <div class="cs-checkout__sidebar-bottom">
+            <span class="cs-checkout__sidebar-button <?= $escaper->escapeHtmlAttr($maskedButtonSkeleton) ?>"></span>
+        </div>
+    </div>
+</div>
+<?php
+$fallbackTimeout = \MageSuite\ThemeHelpers\ViewModel\Checkout\Placeholder::FALLBACK_TIMEOUT;
+$showScript = <<<script
+(function () {
+    var placeholder = document.getElementById('checkout-shipping-placeholder');
+    var checkout = document.getElementById('checkout');
+    if (!checkout || !checkout.classList.contains('cs-checkout--prerendered-shipping')) {
+        placeholder.remove();
+        return;
+    }
+    placeholder.hidden = false;
+    setTimeout(function () {
+        placeholder.remove();
+        checkout.classList.remove('cs-checkout--prerendered');
+        document.body.classList.remove('cs-checkout--prerendered');
+    }, {$fallbackTimeout});
+})();
+script;
+?>
+<?= /* @noEscape */ $secureRenderer->renderTag('script', $scriptAttributes, $showScript, false) ?>

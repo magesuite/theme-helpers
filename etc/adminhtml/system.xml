@@ -1,6 +1,16 @@
 <?xml version="1.0"?>
 <config xmlns:xsi="http://www.w3.org/2001/XMLSchema-instance" xsi:noNamespaceSchemaLocation="urn:magento:module:Magento_Config:etc/system_file.xsd">
     <system>
+        <section id="checkout">
+            <group id="options">
+                <field id="prerender_step_placeholders" translate="label comment" type="select" sortOrder="200" showInDefault="1" showInWebsite="1" showInStore="1" canRestore="1">
+                    <label>Pre-render checkout step placeholders</label>
+                    <comment>Renders the opened checkout step server-side (texts and loading skeletons) before the checkout JavaScript boots. Improves LCP and CLS.</comment>
+                    <source_model>Magento\Config\Model\Config\Source\Yesno</source_model>
+                    <frontend_class>cs-csfeature__logo</frontend_class>
+                </field>
+            </group>
+        </section>
         <section id="accessibility" translate="label" type="text" sortOrder="11" showInDefault="1" showInWebsite="1" showInStore="1">
             <label>Accessibility</label>
             <tab>magesuite</tab>

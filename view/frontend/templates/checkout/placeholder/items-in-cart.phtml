@@ -1,0 +1,93 @@
+<?php
+/**
+ * Cart items box shared by the checkout step placeholders
+ *
+ * @var \Magento\Framework\View\Element\Template $block
+ * @var \Magento\Framework\Escaper $escaper
+ * @var \MageSuite\ThemeHelpers\ViewModel\Checkout\Placeholder\CartItems $cartItemsViewModel
+ */
+$cartItemsViewModel = $block->getData('cart_items_view_model');
+$linkSkeleton = 'cs-skeleton cs-skeleton--link';
+$items = $cartItemsViewModel->getItems();
+$itemsCount = $cartItemsViewModel->getSummaryItemsCount();
+$thumbnailSize = $cartItemsViewModel->getThumbnailSize();
+$imageSkeleton = 'cs-skeleton cs-skeleton--image';
+$itemsInCartLabel = $itemsCount == 1 ? __('Item in Cart') : __('Items in Cart');
+?>
+<aside class="modal-custom opc-summary-wrapper cart-items">
+    <div class="modal-inner-wrap">
+        <div class="modal-content">
+            <div class="cs-checkout__summary-wrapper">
+                <div class="block items-in-cart">
+                    <div class="title">
+                        <strong>
+                            <?php if ($cartItemsViewModel->isLimited()): ?>
+                                <span><?= (int)$cartItemsViewModel->getMaxItemsToDisplay() ?></span>
+                                <span><?= $escaper->escapeHtml(__('of')) ?></span>
+                            <?php endif; ?>
+                            <span><?= $escaper->escapeHtml((string)$itemsCount) ?></span>
+                            <span><?= $escaper->escapeHtml($itemsInCartLabel) ?></span>
+                        </strong>
+                    </div>
+                    <div class="content minicart-items">
+                        <div class="minicart-items-wrapper">
+                            <ol class="minicart-items">
+                                <?php foreach ($items as $item): ?>
+                                    <li class="product-item">
+                                        <div class="product">
+                                            <?php if ($thumbnailSize['width']): ?>
+                                                <span
+                                                    class="cs-minicart-product__image-container <?= $escaper->escapeHtmlAttr($imageSkeleton) ?>"
+                                                    style="height: <?= (int)($thumbnailSize['height'] / 2) ?>px; width: <?= (int)($thumbnailSize['width'] / 2) ?>px;"
+                                                ></span>
+                                            <?php endif; ?>
+                                            <div class="cs-minicart-product__details">
+                                                <div class="cs-minicart-product__name-wrapper">
+                                                    <span class="cs-minicart-product__name"><?= $escaper->escapeHtml($item['name']) ?></span>
+                                                </div>
+                                                <div class="cs-minicart-product__options-wrapper">
+                                                    <?php foreach ($item['options'] as $option): ?>
+                                                        <dl class="cs-minicart-product__options-group">
+                                                            <dt class="cs-minicart-product__options-label"><?= $escaper->escapeHtml($option['label']) ?></dt>
+                                                            <dd class="cs-minicart-product__options-value"><?= $escaper->escapeHtml($option['value']) ?></dd>
+                                                        </dl>
+                                                    <?php endforeach; ?>
+                                                    <div class="cs-minicart-product__options-group">
+                                                        <span class="cs-minicart-product__options-label"><span><?= $escaper->escapeHtml(__('Qty')) ?></span></span>
+                                                        <span class="cs-minicart-product__options-value"><?= $escaper->escapeHtml((string)$item['qty']) ?></span>
+                                                    </div>
+                                                </div>
+                                                <div class="subtotal">
+                                                    <?php if ($cartItemsViewModel->isItemPriceInclTaxDisplayed()): ?>
+                                                        <span class="price-including-tax" data-label="<?= $escaper->escapeHtmlAttr(__('Incl. Tax')) ?>">
+                                                            <span class="cart-price">
+                                                                <span class="price"><?= $escaper->escapeHtml($item['subtotal_incl_tax']) ?></span>
+                                                            </span>
+                                                        </span>
+                                                    <?php endif; ?>
+                                                    <?php if ($cartItemsViewModel->isItemPriceExclTaxDisplayed()): ?>
+                                                        <span class="price-excluding-tax" data-label="<?= $escaper->escapeHtmlAttr(__('Excl. Tax')) ?>">
+                                                            <span class="cart-price cs-minicart-product__options-group">
+                                                                <span class="cs-minicart-product__options-label"><?= $escaper->escapeHtml(__('Subtotal')) ?></span>
+                                                                <span class="cs-minicart-product__options-value"><?= $escaper->escapeHtml($item['subtotal_excl_tax']) ?></span>
+                                                            </span>
+                                                        </span>
+                                                    <?php endif; ?>
+                                                </div>
+                                            </div>
+                                        </div>
+                                    </li>
+                                <?php endforeach; ?>
+                            </ol>
+                        </div>
+                    </div>
+                    <div class="actions-toolbar">
+                        <div class="secondary">
+                            <span class="<?= $escaper->escapeHtmlAttr($linkSkeleton) ?>"></span>
+                        </div>
+                    </div>
+                </div>
+            </div>
+        </div>
+    </div>
+</aside>
