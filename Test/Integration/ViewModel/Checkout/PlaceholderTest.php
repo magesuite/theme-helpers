@@ -141,7 +141,7 @@ class PlaceholderTest extends \PHPUnit\Framework\TestCase
         $this->assertSame('business', end($addressLines));
     }
 
-    #[\Magento\TestFramework\Fixture\DataFixture(\Magento\SalesRule\Test\Fixture\Rule::class, ['coupon_code' => 'PLACEHOLDER10', 'simple_action' => \Magento\SalesRule\Model\Rule::BY_PERCENT_ACTION, 'discount_amount' => 10], as: 'rule')]
+    #[\Magento\TestFramework\Fixture\DataFixture(\Magento\SalesRule\Test\Fixture\Rule::class, ['coupon_code' => 'PLACEHOLDER10', 'simple_action' => \Magento\SalesRule\Model\Rule::BY_PERCENT_ACTION, 'discount_amount' => 10, 'extension_attributes' => []], as: 'rule')]
     #[\Magento\TestFramework\Fixture\DataFixture(\Magento\Catalog\Test\Fixture\Product::class, as: 'product')]
     #[\Magento\TestFramework\Fixture\DataFixture(\Magento\Quote\Test\Fixture\GuestCart::class, as: 'cart')]
     #[\Magento\TestFramework\Fixture\DataFixture(\Magento\Quote\Test\Fixture\AddProductToCart::class, ['cart_id' => '$cart.id$', 'product_id' => '$product.id$'])]
